@@ -1,0 +1,48 @@
+﻿@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<button type="button" class="share-btn" @onclick="Open">Share</button>
+
+@if (_open)
+{
+    <div class="share-backdrop" @onclick="Close">
+        <div class="share-modal" @onclick:stopPropagation="true">
+            <h4>Share this game</h4>
+            <p>Anyone with this link can watch the game live. No account needed.</p>
+            <div class="share-row">
+                <input readonly value="@Url" onclick="this.select()" />
+                <button type="button" class="share-copy" @onclick="Copy">@(_copied ? "Copied!" : "Copy")</button>
+            </div>
+            <button type="button" class="share-close" @onclick="Close">Close</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string GameId { get; set; } = "";
+
+    private bool _open, _copied;
+
+    private string Url => Nav.ToAbsoluteUri("/watch/" + GameId).ToString();
+
+    private void Open()
+    {
+        _copied = false;
+        _open = true;
+    }
+
+    private void Close() => _open = false;
+
+    private async Task Copy()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Url);
+            _copied = true;
+        }
+        catch
+        {
+            _copied = false;
+        }
+    }
+}

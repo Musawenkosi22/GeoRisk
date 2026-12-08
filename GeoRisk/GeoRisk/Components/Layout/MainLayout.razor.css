@@ -1,0 +1,178 @@
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+.content {
+    padding-top: 1.5rem;
+}
+.site-footer {
+    margin-top: 3rem;
+    padding: 1.75rem 1.5rem 1.25rem;
+    color: rgba(255, 255, 255, 0.7);
+    background: rgba(3, 4, 10, 0.6);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sf-inner,
+.sf-bottom {
+    max-width: 1680px;
+    margin: 0 auto;
+}
+
+.sf-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem 2rem;
+}
+
+.sf-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+    .sf-brand img {
+        height: 38px;
+    }
+
+    .sf-brand b {
+        display: block;
+        color: #fff;
+        font-size: 1.1rem;
+        line-height: 1.2;
+    }
+
+    .sf-brand span {
+        font-size: 0.9rem;
+    }
+.sf-bottom a {
+    color: rgba(255, 255, 255, 0.8);
+    text-decoration: none;
+}
+
+    .sf-bottom a:hover {
+        color: #ffc107;
+    }
+
+    .sf-bottom a:focus-visible {
+        outline: 2px solid #ffc107;
+        outline-offset: 3px;
+    }
+
+.sf-links,
+.sf-account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.5rem;
+}
+
+    .sf-links a,
+    .sf-account a,
+    .sf-account button {
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        font-size: 0.95rem;
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+        .sf-links a:hover,
+        .sf-account a:hover,
+        .sf-account button:hover {
+            color: #ffc107;
+        }
+
+        .sf-links a:focus-visible,
+        .sf-account a:focus-visible,
+        .sf-account button:focus-visible {
+            outline: 2px solid #ffc107;
+            outline-offset: 3px;
+        }
+
+.sf-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 1.5rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.55);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body:has(.login-page) .site-footer,
+body:has(.pick-page) .site-footer {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .sf-inner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+#blazor-error-ui {
+    color-scheme: light only;
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+    #blazor-error-ui .dismiss {
+        cursor: pointer;
+        position: absolute;
+        right: 0.75rem;
+        top: 0.5rem;
+    }
+.sf-inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+}
+
+.sf-links {
+    justify-content: center;
+}
+
+.sf-bottom {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+}
+
+    .sf-bottom a {
+        justify-self: center;
+    }
+
+@media (max-width: 700px) {
+    .sf-inner,
+    .sf-bottom {
+        grid-template-columns: 1fr;
+        justify-items: start;
+    }
+
+        .sf-bottom a {
+            justify-self: start;
+        }
+}

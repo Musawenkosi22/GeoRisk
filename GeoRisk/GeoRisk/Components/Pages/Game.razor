@@ -1,0 +1,655 @@
+﻿@page "/game"
+@page "/game/{Id}"
+@using GeoRisk.Models
+@using GeoRisk.Services
+@implements IDisposable
+@inject CommentaryService Commentary
+@inject GameStore Store
+@inject NavigationManager Nav
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>GeoRisk</PageTitle>
+@if (_game != null)
+{
+    <h1 class="game-title">GeoRisk</h1>
+}
+
+@if (_notFound)
+{
+    <div class="setup">
+        <p>This game does not exist or is no longer running.</p>
+        <a class="btn btn-primary" href="/watch">Browse live games</a>
+    </div>
+}
+else if (_game == null)
+{
+    <div class="pick-page">
+        <span class="bg-die d1">@Cube("r", "#ef4444", "#dc2626", "#b91c1c", "#8f1414", "#fff")</span>
+        <span class="bg-die d2">@Cube("b", "#3b82f6", "#2563eb", "#1d4ed8", "#173a9e", "#fff")</span>
+        <span class="bg-die d3">@Cube("y", "#fcd34d", "#fbbf24", "#d99a06", "#a87400", "#3a2a00")</span>
+
+        <div class="pick-center">
+            <h2>Pick the nation you'll command</h2>
+            <div class="pick-underline"></div>
+            <label for="country">YOUR COUNTRY</label>
+            <select id="country" class="pick-select" @bind="_startCountry">
+                @foreach (var c in CountryData.All.OrderBy(c => c.Name))
+                {
+                    <option value="@c.Name">@c.Name</option>
+                }
+            </select>
+            <button class="pick-btn" @onclick="Start">Start new game</button>
+            @if (_saved != null)
+            {
+                <button class="pick-btn" style="margin-top:.8rem;background:transparent;border:1px solid #fff"
+                        @onclick="Resume">
+                    Resume your game (Round @_saved.Round)
+                </button>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="game-page"></div>
+
+    <div class="game-bar">
+        <p class="status">
+            <b>Round @_game.Round</b> | Turn: <b>@Current</b>
+            @if (!IsOwner)
+            {
+                <span> | Watching <b>@Short(_game.OwnerName)</b>'s game</span>
+            }
+            @if (_game.Winner != null)
+            {
+                <span class="text-success"> | Winner: @_game.Winner</span>
+            }
+        </p>
+        <div class="bar-right">
+            <ShareButton GameId="@_game.Id" />
+            @if (IsOwner)
+            {
+                <label class="ff"><input type="checkbox" @bind="_fast" /> Fast-forward NPC moves</label>
+            }
+        </div>
+    </div>
+
+    <div class="game-grid">
+        <div class="col-left">
+            <div class="board-wrap">
+                <table class="board">
+                    <thead><tr><th>Country</th><th>Owner</th><th>Soldiers</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in _game.Countries.OrderBy(c => c.Owner != Me).ThenBy(c => c.Name))
+                        {
+                            var rowClass = c.Owner == Me ? "row-mine" : "";
+                            if (_game.AttackInProgress || _game.PendingConquest)
+                            {
+                                if (c.Name == _game.AttackFrom) { rowClass = "row-att"; }
+                                if (c.Name == _game.AttackTo) { rowClass = "row-def"; }
+                            }
+                            <tr class="@rowClass">
+                                <td>@c.Name</td>
+                                <td>@c.Owner</td>
+                                <td class="num">@c.Soldiers</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-mid">
+            @if (IsMyTurn)
+            {
+                <div class="panel turn-bar">
+                    <h3>Your turn</h3>
+
+                    @if (!string.IsNullOrEmpty(_msg))
+                    {
+                        <div class="alert alert-warning w-100 mb-0">@_msg</div>
+                    }
+
+                    @if (_game.PendingConquest)
+                    {
+                        <div class="act">
+                            <div class="label">Conquered! Soldiers to move into <b>@_game.AttackTo</b></div>
+                            <div class="controls">
+                                <input type="number" @bind="_mvN" min="1" />
+                                <button class="btn btn-success" @onclick="DoMove">Move soldiers</button>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        @if (_game.ReinforcementsLeft > 0)
+                        {
+                            <div class="act">
+                                <div class="label">Place reinforcements (@_game.ReinforcementsLeft left)</div>
+                                <div class="controls">
+                                    <select @bind="_rfC">
+                                        <option value="">-- country --</option>
+                                        @foreach (var c in MyCountries)
+                                        {
+                                            <option value="@c.Name">@c.Name (@c.Soldiers)</option>
+                                        }
+                                    </select>
+                                    <input type="number" @bind="_rfN" min="1" />
+                                    <button class="btn btn-primary btn-sm" @onclick="DoReinforce">Place</button>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            @if (!_game.AttackInProgress)
+                            {
+                                <div class="act">
+                                    <div class="label">Transfer soldiers</div>
+                                    <div class="controls">
+                                        <select @bind="_tfFrom">
+                                            <option value="">-- from --</option>
+                                            @foreach (var c in MyCountries)
+                                            {
+                                                <option value="@c.Name">@c.Name (@c.Soldiers)</option>
+                                            }
+                                        </select>
+                                        <select @bind="_tfTo">
+                                            <option value="">-- to --</option>
+                                            @foreach (var c in MyCountries)
+                                            {
+                                                <option value="@c.Name">@c.Name (@c.Soldiers)</option>
+                                            }
+                                        </select>
+                                        <input type="number" @bind="_tfN" min="1" />
+                                        <button class="btn btn-secondary btn-sm" @onclick="DoTransfer">Transfer</button>
+                                    </div>
+                                </div>
+                            }
+
+                            @if (!_game.HasAttacked)
+                            {
+                                <div class="act">
+                                    <div class="label">Attack</div>
+                                    <div class="controls">
+                                        <select @bind="_atFrom">
+                                            <option value="">-- attack from --</option>
+                                            @foreach (var c in MyCountries)
+                                            {
+                                                <option value="@c.Name">@c.Name (@c.Soldiers)</option>
+                                            }
+                                        </select>
+                                        <select @bind="_atTo">
+                                            <option value="">-- target --</option>
+                                            @foreach (var c in Targets)
+                                            {
+                                                <option value="@c.Name">@c.Name (@c.Soldiers)</option>
+                                            }
+                                        </select>
+                                        <button class="btn btn-danger btn-sm" @onclick="DoAttack" disabled="@(_ai || _rolling)">Roll dice</button>
+                                        @if (_game.AttackInProgress)
+                                        {
+                                            <button class="btn btn-outline-secondary btn-sm" @onclick="DoStop" disabled="@(_ai || _rolling)">Stop attack (ends turn)</button>
+                                        }
+                                    </div>
+                                    @if (_ai)
+                                    {
+                                        <div class="text-muted small">The commentator is thinking...</div>
+                                    }
+                                </div>
+                            }
+                        }
+
+                        @if (!_game.AttackInProgress)
+                        {
+                            <div class="act">
+                                <button class="btn btn-warning" @onclick="DoEndTurn" disabled="@(_ai || _rolling)">End / skip turn</button>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+            else if (_game.Winner != null)
+            {
+                <div class="panel">
+                    <h3>Game over</h3>
+                    <p>@_game.Winner has conquered the world.</p>
+                    @if (IsOwner)
+                    {
+                        <button class="btn btn-primary" @onclick="PlayAgain">Play again</button>
+                    }
+                </div>
+            }
+            else if (!IsOwner)
+            {
+                <div class="panel">
+                    <h4><span class="live-dot"></span> @(Current == Me && !_game.IsFeed ? $"Waiting for {Short(_game.OwnerName)} to make a move" : $"{Current} is playing")</h4>
+                    <p>@(Current == Me && !_game.IsFeed ? "The game continues as soon as the player acts. This page updates by itself." : "Follow every dice roll and the NPC reasoning in the log.")</p>
+                </div>
+            }
+            else if (MeEliminated)
+            {
+                <div class="panel">
+                    <h3>You have been eliminated</h3>
+                    <p>The remaining NPCs are playing on. Tick fast-forward to see who wins, or start a new game.</p>
+                    <button class="btn btn-primary" @onclick="PlayAgain">New game</button>
+                </div>
+            }
+            else
+            {
+                <p><i>NPCs are playing... (@Current is moving)</i></p>
+            }
+
+            @if (_rolling)
+            {
+                <div class="panel">
+                    <h4>Rolling...</h4>
+                    <div class="tray-label">Attacker</div>
+                    <div class="tray">
+                        @for (int i = 0; i < _rollCount; i++)
+                        {
+                            <Die Value="@Face(i)" Kind="att" Rolling="true" Delay="@Math.Min(i * 50, 300)" />
+                        }
+                    </div>
+                    <div class="tray-label">Defender</div>
+                    <div class="tray">
+                        @for (int i = 0; i < _rollCount; i++)
+                        {
+                            <Die Value="@Face(_rollCount + i)" Kind="def" Rolling="true" Delay="@Math.Min(i * 50, 300)" />
+                        }
+                    </div>
+                </div>
+            }
+            else if (_last != null && _last.Rolls.Count > 0)
+            {
+                <div class="panel">
+                    <h4>Last battle round</h4>
+                    @if (!string.IsNullOrEmpty(_commentary))
+                    {
+                        <blockquote class="commentary">@_commentary</blockquote>
+                    }
+                    <div class="tray-label">Attacker@(string.IsNullOrEmpty(_last.AttackerName) ? "" : ": " + _last.AttackerName) (lost @_last.AttackerLosses)</div>
+                    <div class="tray">
+                        @for (int i = 0; i < _last.Rolls.Count; i++)
+                        {
+                            var r = _last.Rolls[i];
+                            <div class="die-unit">
+                                <Die Value="@r.Attacker" Kind="att" Delay="@Math.Min(i * 120, 900)"
+                                     Result="@(r.Attacker > r.Defender ? "win" : r.Attacker < r.Defender ? "lose" : "")" />
+                                <span class="badge-res @ResClass(r.Attacker, r.Defender)">@ResText(r.Attacker, r.Defender)</span>
+                            </div>
+                        }
+                    </div>
+                    <div class="tray-label">Defender@(string.IsNullOrEmpty(_last.DefenderName) ? "" : ": " + _last.DefenderName) (lost @_last.DefenderLosses)</div>
+                    <div class="tray">
+                        @for (int i = 0; i < _last.Rolls.Count; i++)
+                        {
+                            var r = _last.Rolls[i];
+                            <div class="die-unit">
+                                <Die Value="@r.Defender" Kind="def" Delay="@Math.Min(i * 120, 900)"
+                                     Result="@(r.Defender > r.Attacker ? "win" : r.Defender < r.Attacker ? "lose" : "")" />
+                                <span class="badge-res @ResClass(r.Defender, r.Attacker)">@ResText(r.Defender, r.Attacker)</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-right">
+            <div class="panel">
+                <h4>Game log</h4>
+                <div class="log">
+                    @foreach (var line in _game.Log.AsEnumerable().Reverse().Take(60))
+                    {
+                        @if (line.StartsWith("[NPC reasoning]"))
+                        {
+                            <div class="log-npc"><span class="tag npc">NPC</span>@line.Replace("[NPC reasoning] ", "")</div>
+                        }
+                        else if (line.StartsWith("[Commentary]"))
+                        {
+                            <div class="log-cmt"><span class="tag cmt">AI</span>@line.Replace("[Commentary] ", "")</div>
+                        }
+                        else
+                        {
+                            <div>@line</div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private readonly GameEngine _engine = new();
+    private GameState? _game;
+    private string? _user;
+    private bool _notFound, _resume, _disposed;
+    private GameState? _saved;
+    private string _startCountry = "South Africa";
+    private string _msg = "";
+    private bool _fast, _busy;
+    private string _rfC = "", _tfFrom = "", _tfTo = "", _atFrom = "", _atTo = "";
+    private int _rfN = 1, _tfN = 1, _mvN = 1;
+    private bool _ai;
+    private bool _rolling
+    {
+        get => _game?.Rolling ?? false;
+        set { if (_game != null) _game.Rolling = value; }
+    }
+
+    private int _rollCount
+    {
+        get => _game?.RollCount ?? 0;
+        set { if (_game != null) _game.RollCount = value; }
+    }
+
+    private int[] _faces
+    {
+        get => _game?.RollFaces ?? Array.Empty<int>();
+        set { if (_game != null) _game.RollFaces = value; }
+    }
+
+    private static string Short(string n) => n.Contains('@') ? n[..n.IndexOf('@')] : n;
+
+    private RenderFragment Cube(string k, string top, string left, string right, string edge, string pip) => @<svg viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+            <linearGradient id="@(k)-shine" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fff" stop-opacity="0.55" />
+                <stop offset="0.5" stop-color="#fff" stop-opacity="0.08" />
+                <stop offset="1" stop-color="#000" stop-opacity="0.25" />
+            </linearGradient>
+        </defs>
+        <g stroke="@edge" stroke-width="5" stroke-linejoin="round">
+            <polygon points="50,6 91,28 50,50 9,28" fill="@top" />
+            <polygon points="9,28 50,50 50,94 9,72" fill="@left" />
+            <polygon points="91,28 50,50 50,94 91,72" fill="@right" />
+        </g>
+        <g fill="url(#@(k)-shine)">
+            <polygon points="50,6 91,28 50,50 9,28" />
+            <polygon points="9,28 50,50 50,94 9,72" />
+            <polygon points="91,28 50,50 50,94 91,72" />
+        </g>
+        <g transform="matrix(41 -22 41 22 9 28)" fill="@pip">
+            <circle cx=".25" cy=".25" r=".085" /><circle cx=".75" cy=".25" r=".085" />
+            <circle cx=".5" cy=".5" r=".085" />
+            <circle cx=".25" cy=".75" r=".085" /><circle cx=".75" cy=".75" r=".085" />
+        </g>
+        <g transform="matrix(41 22 0 44 9 28)" fill="@pip">
+            <circle cx=".25" cy=".25" r=".085" /><circle cx=".5" cy=".5" r=".085" /><circle cx=".75" cy=".75" r=".085" />
+        </g>
+        <g transform="matrix(41 -22 0 44 50 50)" fill="@pip">
+            <circle cx=".28" cy=".28" r=".085" /><circle cx=".72" cy=".28" r=".085" />
+            <circle cx=".28" cy=".72" r=".085" /><circle cx=".72" cy=".72" r=".085" />
+        </g>
+    </svg>;
+
+    private AttackResult? _last
+    {
+        get => _game?.LastBattle;
+        set { if (_game != null) _game.LastBattle = value; }
+    }
+
+    private string _commentary
+    {
+        get => _game?.Commentary ?? "";
+        set { if (_game != null) _game.Commentary = value; }
+    }
+
+    private int Face(int i) => i < _faces.Length ? _faces[i] : 1;
+    private static string ResText(int mine, int other) => mine > other ? "WIN" : mine < other ? "LOSS" : "TIE";
+    private static string ResClass(int mine, int other) => mine > other ? "res-win" : mine < other ? "res-loss" : "res-tie";
+
+    private bool IsOwner => _game != null && _user != null &&
+        string.Equals(_game.OwnerName, _user, StringComparison.OrdinalIgnoreCase);
+
+    private string Me => _game!.Players.First(p => p.IsHuman).Name;
+    private string Current => _engine.Current(_game!);
+    private bool MeEliminated => _game!.Players.First(p => p.IsHuman).Eliminated;
+    private bool IsMyTurn => IsOwner && _game!.Winner == null && Current == Me && !_busy;
+    private IEnumerable<Country> MyCountries => _game!.Countries.Where(c => c.Owner == Me);
+    private IEnumerable<Country> Targets => _game!.Countries.Where(c => c.Owner != Me);
+
+    private string OwnerColor(string owner) =>
+        owner == Me ? "#2563eb" : $"hsl({Math.Abs(owner.GetHashCode() % 360)}, 55%, 42%)";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await Auth.GetAuthenticationStateAsync();
+        _user = state.User.Identity?.IsAuthenticated == true ? state.User.Identity.Name : null;
+        Store.Changed += OnStoreChanged;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Id == null)
+        {
+            _notFound = false;
+            if (_user == null)
+            {
+                Nav.NavigateTo("/login?notice=" + Uri.EscapeDataString("Log in or sign up to play."), forceLoad: true);
+                return;
+            }
+            _game = null;
+            _saved = _user == null ? null : Store.All()
+                .Where(g => !g.IsFeed && g.Winner == null
+                    && string.Equals(g.OwnerName, _user, StringComparison.OrdinalIgnoreCase)
+                    && !g.Players.First(p => p.IsHuman).Eliminated)
+                .OrderByDescending(g => g.Updated)
+                .FirstOrDefault();
+            return;
+        }
+
+        if (_game?.Id == Id) return;
+        _game = Store.Get(Id);
+        _notFound = _game == null;
+        if (_game != null && !IsOwner)
+        {
+            Nav.NavigateTo("/watch/" + Id);
+            return;
+        }
+        _resume = IsOwner && _game != null && _game.Winner == null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_resume && _game != null)
+        {
+            _resume = false;
+            await RunNpcTurns();
+        }
+    }
+
+    private void OnStoreChanged(string id)
+    {
+        if (_disposed || _game == null || _game.Id != id || IsOwner) return;
+        try { _ = InvokeAsync(StateHasChanged); } catch { }
+    }
+
+    private void Push()
+    {
+        if (_game != null) Store.Notify(_game.Id);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Store.Changed -= OnStoreChanged;
+    }
+
+    private void Start()
+    {
+        if (_user == null)
+        {
+            Nav.NavigateTo("/login?notice=" + Uri.EscapeDataString("Log in or sign up to play."), forceLoad: true);
+            return;
+        }
+        var g = _engine.NewGame(_startCountry);
+        g.OwnerName = _user;
+        Store.Save(g);
+        _msg = "";
+        Nav.NavigateTo($"/game/{g.Id}");
+    }
+
+    private void Resume()
+    {
+        if (_saved != null) Nav.NavigateTo($"/game/{_saved.Id}");
+    }
+
+    private void NameBattle(AttackResult r, string? from, string? to)
+    {
+        var f = _game!.Countries.FirstOrDefault(c => c.Name == from);
+        r.AttackerName = f?.Owner ?? "";
+        r.DefenderName = to ?? "";
+    }
+
+    private void PlayAgain()
+    {
+        _game = null;
+        Nav.NavigateTo("/game");
+    }
+
+    private async Task RunNpcTurns()
+    {
+        var g = _game!;
+        if (g.NpcRunning) return;
+        g.NpcRunning = true;
+        var me = g.Players.First(p => p.IsHuman).Name;
+        _busy = true;
+        int guard = 0;
+        try
+        {
+            while (!_disposed && _game == g && g.Winner == null && _engine.Current(g) != me && guard++ < 3000)
+            {
+                StateHasChanged();
+                await Task.Delay(_fast ? 40 : 450);
+                if (_game != g || _disposed) break;
+                _engine.NpcStep(g);
+                var atk = _engine.LastAttack;
+                if (atk != null && atk.Rolls.Count > 0)
+                {
+                    await RollAnimation(atk.Rolls.Count, _fast ? 150 : 450);
+                    if (_game != g) break;
+                    NameBattle(atk, g.AttackFrom, g.AttackTo);
+                    _last = atk;
+                    _ = AddCommentary(atk, false);
+                }
+                Push();
+            }
+        }
+        finally
+        {
+            g.NpcRunning = false;
+            if (_game == g) _busy = false;
+        }
+        if (!_disposed) StateHasChanged();
+        Push();
+    }
+
+    private void DoReinforce()
+    {
+        if (!IsMyTurn) return;
+        _msg = _engine.Reinforce(_game!, _rfC, _rfN) ?? "";
+        Push();
+    }
+
+    private void DoTransfer()
+    {
+        if (!IsMyTurn) return;
+        _msg = _engine.Transfer(_game!, _tfFrom, _tfTo, _tfN) ?? "";
+        Push();
+    }
+
+    private void DoMove()
+    {
+        if (!IsMyTurn) return;
+        _msg = _engine.CompleteConquest(_game!, _mvN) ?? "";
+        Push();
+    }
+
+    private async Task DoAttack()
+    {
+        if (!IsMyTurn) return;
+        var f = _game!.Countries.FirstOrDefault(c => c.Name == _atFrom);
+        var t = _game.Countries.FirstOrDefault(c => c.Name == _atTo);
+        if (f != null && t != null && f.Soldiers >= 2)
+            await RollAnimation(Math.Min(f.Soldiers - 1, t.Soldiers), 750);
+
+        var res = _engine.Attack(_game, _atFrom, _atTo);
+        NameBattle(res, _atFrom, _atTo);
+        if (res.Error == null) _last = res;
+        _msg = res.Error ?? "";
+        Push();
+        await AddCommentary(res);
+    }
+
+    private async Task RollAnimation(int count, int ms)
+    {
+        if (count < 1) return;
+        _rolling = true;
+        _rollCount = count;
+        var rnd = new Random();
+        int steps = Math.Max(1, ms / 90);
+        for (int i = 0; i < steps; i++)
+        {
+            _faces = Enumerable.Range(0, count * 2).Select(_ => rnd.Next(1, 7)).ToArray();
+            StateHasChanged();
+            Push();
+            await Task.Delay(90);
+        }
+        _rolling = false;
+        Push();
+    }
+
+    private async Task AddCommentary(AttackResult r, bool block = true)
+    {
+        if (r.Error != null || r.Rolls.Count == 0) return;
+        var g = _game!;
+        if (g.AttackFrom == null || g.AttackTo == null) return;
+
+        var from = g.Countries.First(c => c.Name == g.AttackFrom);
+        var to = g.Countries.First(c => c.Name == g.AttackTo);
+        var attacker = Current;
+        bool world = g.Winner != null;
+        bool important = world || r.Conquered || r.Failed;
+
+        string outcome = world ? "the attacker conquered the whole world and won the game"
+                       : r.Conquered ? $"{to.Name} was conquered"
+                       : r.Failed ? "the attack failed and the attacker is left with 1 soldier"
+                       : "the battle continues";
+        string rolls = string.Join(", ", r.Rolls.Select(x => $"{x.Attacker} vs {x.Defender}"));
+        string facts = $"{attacker} attacked {to.Name} from {from.Name}. Dice: {rolls}. " +
+                       $"Attacker lost {r.AttackerLosses}, defender lost {r.DefenderLosses}. " +
+                       $"Soldiers now: {from.Name} {from.Soldiers}, {to.Name} {to.Soldiers}. Outcome: {outcome}.";
+
+        if (block) { _ai = true; StateHasChanged(); }
+        var text = await Commentary.GenerateAsync(facts, important)
+            ?? CommentaryService.Fallback(attacker, to.Name, r.Conquered, r.Failed, world,
+                                          r.AttackerLosses, r.DefenderLosses);
+        if (block) _ai = false;
+
+        _commentary = text;
+        g.Log.Add($"[Commentary] {text}");
+        if (!_disposed) await InvokeAsync(StateHasChanged);
+        Push();
+    }
+
+    private async Task DoStop()
+    {
+        if (!IsMyTurn) return;
+        _engine.StopAttack(_game!);
+        _msg = "";
+        Push();
+        await RunNpcTurns();
+    }
+
+    private async Task DoEndTurn()
+    {
+        if (!IsMyTurn) return;
+        _engine.EndTurn(_game!);
+        _msg = "";
+        Push();
+        await RunNpcTurns();
+    }
+}

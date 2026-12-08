@@ -1,0 +1,251 @@
+﻿@page "/help"
+@using GeoRisk.Services
+@inject HelpService Helper
+@inject AuthenticationStateProvider Auth
+
+<PageTitle>Help | GeoRisk</PageTitle>
+
+<div class="help-page">
+    <header class="hp-head">
+        <h1>How to play GeoRisk</h1>
+        <p>Conquer all 10 countries to win. Everything you need is below, and the assistant can answer the rest.</p>
+    </header>
+
+    <section class="hp-block">
+        <h2>Your turn, in order</h2>
+        <ol class="hp-steps">
+            <li><b>Reinforce.</b> From round 2 you get 2 soldiers for every country you own. Place all of them before you attack.</li>
+            <li><b>Transfer</b> (optional). Move soldiers between your own countries. Each one keeps at least 1.</li>
+            <li><b>Attack</b> (once per turn). Pick your country and a target, then keep rolling or stop.</li>
+            <li><b>Move in.</b> If you conquer a country, choose how many soldiers move into it.</li>
+            <li><b>End your turn.</b> The next player goes. NPC turns play out on screen.</li>
+        </ol>
+    </section>
+
+    <section class="hp-block">
+        <h2>How a battle works</h2>
+        <p class="hp-lead">
+            The attacker has 10 soldiers and the defender has 2. Dice rolled per side: the smaller of
+            (10 - 1) and 2, so <b>2 dice each</b>. Each attacking die fights one defending die. The higher roll wins,
+            and the loser loses a soldier.
+        </p>
+        <div class="hp-pairs">
+            @for (var i = 0; i < Example.Length; i++)
+            {
+                var (a, d) = Example[i];
+                <div class="hp-pair">
+                    <span class="hp-pair-label">Die @(i + 1)</span>
+                    <span class="hp-die @(a > d ? "won" : a < d ? "lost" : "")">@a</span>
+                    <span class="hp-vs">vs</span>
+                    <span class="hp-die @(d > a ? "won" : d < a ? "lost" : "")">@d</span>
+                    <span class="hp-pair-out">@(a > d ? "Defender loses 1" : a < d ? "Attacker loses 1" : "Tie, nobody loses")</span>
+                </div>
+            }
+        </div>
+        <p class="hp-lead">
+            Result: the attacker is left with 9 soldiers and the defender with 1. Keep rolling until you conquer the
+            country, drop to 1 soldier (the attack fails), or stop (your turn ends).
+        </p>
+    </section>
+
+    <section class="hp-block">
+        <h2>Starting soldiers</h2>
+        <p class="hp-lead">A country's population decides how many soldiers it starts with.</p>
+        <div class="hp-table-wrap">
+            <table class="hp-table">
+                <thead><tr><th>Population</th><th>Soldiers</th></tr></thead>
+                <tbody>
+                    @foreach (var row in Table)
+                    {
+                        <tr><td>@row.Range</td><td>@row.Soldiers</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="hp-block">
+        <h2>Questions and answers</h2>
+        <input class="hp-input" type="search" placeholder="Search the answers" aria-label="Search the answers"
+               @bind="_search" @bind:event="oninput" />
+
+        @if (!Visible.Any())
+        {
+            <p class="hp-empty">No answer matches that. Try fewer words, or ask the assistant below.</p>
+        }
+        @foreach (var group in Visible.GroupBy(f => f.Group))
+        {
+            <h3 class="hp-group">@group.Key</h3>
+            @foreach (var f in group)
+            {
+                <details class="hp-faq" open="@Searching">
+                    <summary>@f.Q</summary>
+                    <p>@f.A</p>
+                </details>
+            }
+        }
+    </section>
+
+    <section class="hp-block hp-ask">
+        <h2>Still stuck? Ask the assistant</h2>
+        <p class="hp-lead">It only answers questions about GeoRisk. Please check the answers above first, as the assistant has a daily limit.</p>
+        <div class="hp-askrow">
+            <input class="hp-input" maxlength="300" placeholder="For example: why can't I attack with 1 soldier?"
+                   aria-label="Your question" @bind="_question" @bind:event="oninput" @onkeydown="OnKey" />
+            <button class="hp-btn" @onclick="Ask" disabled="@(_busy || string.IsNullOrWhiteSpace(_question))">
+                @(_busy ? "Thinking" : "Ask")
+            </button>
+        </div>
+
+        <div aria-live="polite">
+            @if (_answer != null)
+            {
+                <div class="hp-answer"><p>@_answer</p></div>
+            }
+            @if (_notice != null)
+            {
+                <p class="hp-notice">@_notice</p>
+            }
+            @if (_related.Count > 0 && _asked)
+            {
+                <h3 class="hp-group">@(_answer == null ? "These answers may help" : "Related answers")</h3>
+                @foreach (var f in _related)
+                {
+                    <details class="hp-faq" open="@(_answer == null)">
+                        <summary>@f.Q</summary>
+                        <p>@f.A</p>
+                    </details>
+                }
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private record Faq(string Group, string Q, string A);
+
+    private static readonly (int A, int D)[] Example = { (1, 2), (4, 3) };
+
+    private static readonly (string Range, int Soldiers)[] Table =
+    {
+        ("Up to 5 million", 1), ("Up to 10 million", 2), ("Up to 25 million", 3),
+        ("Up to 50 million", 4), ("Up to 75 million", 5), ("Up to 100 million", 6),
+        ("Up to 125 million", 7), ("Up to 150 million", 8), ("More than 150 million", 9)
+    };
+
+    private static readonly List<Faq> Faqs = new()
+    {
+        new("Getting started", "Which countries are in a game?",
+            "Yours plus 9 random ones, so 10 in total. Distance does not matter: you can attack any country."),
+        new("Getting started", "Who goes first?",
+            "The turn order is shuffled when the game starts, so it can be you or an NPC. NPCs play their turns by themselves."),
+        new("Getting started", "How many soldiers do I start with?",
+            "It depends on your country's population, from 1 soldier up to 9. See the table above."),
+
+        new("Reinforcements", "Why did I get no reinforcements in round 1?",
+            "Round 1 is over once every player has had one turn. From round 2, at the start of each turn you get 2 soldiers for every country you own, so 3 countries means 6 soldiers."),
+        new("Reinforcements", "Can I split reinforcements between my countries?",
+            "Yes, place them in any mix across your own countries. You must place all of them before you can attack."),
+
+        new("Attacking", "Why can't I attack?",
+            "Check these: you still have reinforcements to place, you already attacked this turn, an attack is in progress and must be finished or stopped, the attacking country has fewer than 2 soldiers, or the target is your own country."),
+        new("Attacking", "How many dice are rolled?",
+            "The smaller of your attacking country's soldiers minus 1, and the defender's soldiers. With 10 against 2 you roll 2 dice each. With 3 against 5 it is 2 each. With 2 against 5 it is 1 each."),
+        new("Attacking", "What happens when the dice tie?",
+            "Nothing. Nobody loses a soldier and you can roll again."),
+        new("Attacking", "When does an attack end?",
+            "When you conquer the country, when your attacking country is down to 1 soldier (the attack fails and nobody loses territory), or when you stop. Stopping ends your turn."),
+        new("Attacking", "Can I attack more than once in a turn?",
+            "No, one attack per turn. But a single attack can last as many rolls as you like."),
+
+        new("Conquering", "What do I get for conquering a country?",
+            "Bonus soldiers equal to half of that country's starting soldiers (rounded down), or 2 if that is higher. India starts with 9, so you gain 4. Vatican City starts with 1, so you gain 2. They are added to the country you attacked from."),
+        new("Conquering", "How many soldiers move into the conquered country?",
+            "You choose. Move at least 1, and at least 1 must stay behind in the country you attacked from."),
+
+        new("Transfers and winning", "Can I move soldiers between my countries?",
+            "Yes, whenever an attack is not in progress. Every country must keep at least 1 soldier."),
+        new("Transfers and winning", "How do I win?",
+            "Conquer all 10 countries."),
+        new("Transfers and winning", "What happens if I lose countries?",
+            "You stay in the game while you own at least one country. Lose them all and you are eliminated, and your turn is skipped from then on."),
+
+        new("Watching and sharing", "Can other people watch my game?",
+            "Yes. Share the address of your game page, or they can find it under Watch Live. Visitors see the board, dice, commentary and NPC reasons live, but only you can play your turns."),
+        new("Watching and sharing", "Do I need an account?",
+            "Not to watch. To play you need to log in or sign up, and anyone can sign up."),
+        new("Watching and sharing", "Why does a game look frozen to viewers?",
+            "NPC turns run while the owner has the game page open. If the owner closes it, the game pauses. It continues when they open the game again."),
+
+        new("NPCs", "How do the NPCs decide what to do?",
+            "They all use the same strategy. They put reinforcements in their strongest country, gather spare soldiers there, and attack only a target they outnumber by at least 3. They stop if the odds turn against them. Each move shows a short reason."),
+        new("NPCs", "What does fast-forward do?",
+            "It speeds up the NPC moves until your next turn. The moves, dice and reasons are still shown.")
+    };
+
+    private static readonly HashSet<string> Stop = new()
+    {
+        "what", "does", "with", "when", "this", "that", "have", "from", "your", "there",
+        "where", "which", "about", "would", "could", "should", "they", "them", "into", "much", "many"
+    };
+
+    private readonly string _guestId = Guid.NewGuid().ToString("N");
+    private string? _user;
+    private string _search = "", _question = "";
+    private string? _answer, _notice;
+    private bool _busy, _asked;
+    private List<Faq> _related = new();
+
+    private bool Searching => !string.IsNullOrWhiteSpace(_search);
+
+    private IEnumerable<Faq> Visible => !Searching
+        ? Faqs
+        : Faqs.Where(f => (f.Q + " " + f.A).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await Auth.GetAuthenticationStateAsync();
+        _user = state.User.Identity?.IsAuthenticated == true ? state.User.Identity.Name : null;
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await Ask();
+    }
+
+    private async Task Ask()
+    {
+        var q = _question.Trim();
+        if (_busy || q.Length < 3) return;
+
+        _busy = true;
+        _asked = true;
+        _answer = null;
+        _notice = null;
+        _related = Match(q);
+
+        var reply = await Helper.AskAsync(q, _user ?? "guest:" + _guestId);
+        _answer = reply.Text;
+        _notice = reply.Notice;
+        _busy = false;
+    }
+
+
+    private static List<Faq> Match(string q)
+    {
+        var words = q.ToLowerInvariant()
+            .Split(new[] { ' ', '?', '.', ',', '!', '\'', '"' }, StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => w.Length > 3 && !Stop.Contains(w))
+            .Distinct()
+            .ToList();
+        if (words.Count == 0) return new();
+
+        return Faqs
+            .Select(f => new { f, score = words.Count(w => (f.Q + " " + f.A).Contains(w, StringComparison.OrdinalIgnoreCase)) })
+            .Where(x => x.score > 0)
+            .OrderByDescending(x => x.score)
+            .Take(2)
+            .Select(x => x.f)
+            .ToList();
+    }
+}

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="GeoRisk logo">
+  <defs>
+    <radialGradient id="ocean" cx="38%" cy="32%" r="80%">
+      <stop offset="0" stop-color="#5ec8ff"/>
+      <stop offset="0.45" stop-color="#1b7fd6"/>
+      <stop offset="1" stop-color="#06265e"/>
+    </radialGradient>
+    <radialGradient id="land" cx="40%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#8fd36a"/>
+      <stop offset="0.6" stop-color="#3f9b46"/>
+      <stop offset="1" stop-color="#1f5f2e"/>
+    </radialGradient>
+    <radialGradient id="shade" cx="35%" cy="30%" r="85%">
+      <stop offset="0.45" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0.82" stop-color="#6fd0ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#6fd0ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shine" cx="32%" cy="26%" r="30%">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="globe"><circle cx="100" cy="120" r="66"/></clipPath>
+
+    <symbol id="die" viewBox="-30 -34 60 68" overflow="visible">
+      <polygon points="-26.1,-15 0,0 0,30 -26.1,15" fill="currentColor"/>
+      <polygon points="0,0 26.1,-15 26.1,15 0,30" fill="currentColor"/>
+      <polygon points="0,0 26.1,-15 26.1,15 0,30" fill="#000" opacity="0.32"/>
+      <polygon points="0,-30 26.1,-15 0,0 -26.1,-15" fill="currentColor"/>
+      <polygon points="0,-30 26.1,-15 0,0 -26.1,-15" fill="#fff" opacity="0.28"/>
+      <g fill="#fff">
+        <g transform="matrix(0.261,-0.15,0.261,0.15,-26.1,-15)">
+          <circle cx="25" cy="25" r="9"/><circle cx="75" cy="25" r="9"/>
+          <circle cx="50" cy="50" r="9"/>
+          <circle cx="25" cy="75" r="9"/><circle cx="75" cy="75" r="9"/>
+        </g>
+        <g transform="matrix(0.261,0.15,0,0.3,-26.1,-15)">
+          <circle cx="25" cy="25" r="9"/><circle cx="50" cy="50" r="9"/><circle cx="75" cy="75" r="9"/>
+        </g>
+        <g transform="matrix(0.261,-0.15,0,0.3,0,0)">
+          <circle cx="25" cy="75" r="9"/><circle cx="75" cy="25" r="9"/>
+        </g>
+      </g>
+      <g fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="0.8" stroke-linejoin="round">
+        <polygon points="0,-30 26.1,-15 26.1,15 0,30 -26.1,15 -26.1,-15"/>
+        <polyline points="-26.1,-15 0,0 26.1,-15"/>
+        <line x1="0" y1="0" x2="0" y2="30"/>
+      </g>
+    </symbol>
+  </defs>
+
+  <circle cx="100" cy="120" r="78" fill="url(#glow)"/>
+
+  <circle cx="100" cy="120" r="66" fill="url(#ocean)"/>
+  <g clip-path="url(#globe)">
+	  <path transform="translate(34 54) scale(.5)" fill="url(#land)" fill-rule="evenodd" stroke="#1f5f2e" stroke-opacity="0.4" stroke-width="1.2" d="M192 184l-8 8l-4 2l0 6l-3 4l0 5l1 1l4 0l2-2l7-15zM261 133l1 11l1 0l0-11zM2 113l0 8l-2 1l0 17l2 1l-2 1l0 2l2 1l0 8l2 1l-1 5l2 2l-1 2l7 22l10 19l2 1l-4-8l2-3l2 0l-3-15l0-4l2-5l0-9l-4-4l-1-3l-6-5l-3-6l-3-17l-2-2l0-10zM96 41l-5 1l0 3l2 0zM45 35l-6 5l1 2l1 0zM93 23l1 3l6-2l0-1zM64 21l-12 7l-5 5l2-1l1 2l3 0l11-11zM89 9l-3 0l-3 3l-6 2l0 1l3 0l4-3l4-1zM152 2l-1 1l2 1l0 2l-3 2l-3 0l0 1l8 0l1-2l5 1l4 4l0 2l-2 1l0 2l2 1l-1 1l-4 0l-1 2l-3 0l-2 3l-4 1l-2 4l-5-4l5-1l0-1l-9-3l-6 0l-6 2l-7 7l-6 2l0 5l5-1l2 6l1 0l0-2l1-1l2 2l0-2l3-3l-2-3l7-7l2 0l1 2l-4 3l0 4l3 0l1 4l-4 1l0 2l-2 2l-11 1l-2-5l-1 0l-2 5l-5 1l-3 3l-2 0l-1-1l1-2l-2-4l0-6l-3 1l-1 3l2 3l-3 2l-1 4l6 0l1 1l-2 2l-7 1l2 3l0 4l-2 3l-11-1l-1 5l-3 3l0 4l2 0l2 2l3-1l3 1l13-13l5 1l3-2l2 0l2 4l4 2l5 5l1-4l-3-1l-5-6l2-2l5 5l5 2l0 4l4 6l3-1l-1-4l3-3l3 2l0 3l2 2l0 2l8-1l3 2l2-2l2 0l2 4l-2 7l-2 2l-6-1l-3 2l-4-2l-7-1l-3-2l-6 6l-5-2l-5-4l-3 0l-3-3l1-1l0-5l-8 0l-1 1l-1-1l-5 0l-7 3l-7-2l-2 3l-3 1l-4 4l0 3l-4 3l-4 1l-10 13l1 2l-1 1l0 6l-3 6l0 7l5 6l1 5l7 7l2 1l2-1l11 1l11-3l4 3l0 2l2 1l4-1l4 4l-2 11l6 6l1 4l3 4l-1 3l2 3l0 3l-4 7l0 4l7 10l1 7l7 9l0 3l2 2l13-1l6-3l8-8l0-3l6-4l0-8l6-5l5-2l2-3l0-9l-2-3l0-7l-1-1l7-11l14-15l4-12l0-3l-14 4l-2-2l0-3l10-4l3-3l3-1l2-3l3-1l5-6l2-6l-8-8l-3 4l-3 0l-3-4l-3-1l-4-5l1-2l2 0l8 6l6-1l1 2l15-1l8 8l2 0l4 4l9 21l2-1l1-3l-2-12l2-3l2-13l3-3l5 6l1 5l2-2l2 6l4 2l0-5l-7-18l1-2l-8-18l-10-15l-19-20l-15-11l-19-10l-11-4l-4 2l-7-5zM154 162l3-3l3 1l-3 4zM141 156l2 0l2 2l2-1l1 1l0 9l-1 1l-5-1l1-1l-1-2l1-5l-3-2zM145 156l2-3l3 2l-4 2zM157 95l2 0l4 6l5 5l1 5l7 7l2 6l-1 3l-5-5l-2 0l-3-6l-2-1l-1-6l-7-9l-1-3zM172 58l4-1l1 2l4 2l7 12l-3 2l-5-2l-2-2l1-4l-6-5zM143 61l4-4l4 3l2 0l0-2l3-2l2 2l-1 2l4 1l5 5l-3 2l-5 0l-3-2l-3 0l-3 2l-5 0l-2-2zM144 30l2-1l3 3l-2 1zM134 32l3-3l7 2l1 2l-7 3zM126 9l-7 0l-6-2l-1-3l2-2l-11 2l2 2l-22 10l-6 4l-4 5l2 0l9-5l4 0l4-2l2 1l6-1l4-3l7-2l5-3l7 1l3-1z" />
+    <g fill="#fff" opacity="0.35">
+      <ellipse cx="76" cy="96" rx="16" ry="3"/>
+      <ellipse cx="126" cy="146" rx="18" ry="3.2"/>
+      <ellipse cx="90" cy="162" rx="12" ry="2.6"/>
+    </g>
+    <circle cx="100" cy="120" r="66" fill="url(#shade)"/>
+    <circle cx="100" cy="120" r="66" fill="url(#shine)"/>
+  </g>
+  <circle cx="100" cy="120" r="66" fill="none" stroke="#9fe0ff" stroke-opacity="0.6" stroke-width="1.2"/>
+
+  <g stroke="#fff" stroke-linecap="round" opacity="0.5">
+    <line x1="52" y1="6" x2="56" y2="26" stroke-width="2"/>
+    <line x1="64" y1="2" x2="66" y2="18" stroke-width="1.4"/>
+    <line x1="146" y1="4" x2="143" y2="22" stroke-width="2"/>
+    <line x1="156" y1="10" x2="154" y2="22" stroke-width="1.4"/>
+  </g>
+
+  <g transform="translate(64 62) rotate(-16)" style="color:#e02424">
+    <use href="#die" x="-30" y="-34" width="60" height="68"/>
+  </g>
+  <g transform="translate(142 48) rotate(14) scale(0.8)" style="color:#1d6fe8">
+    <use href="#die" x="-30" y="-34" width="60" height="68"/>
+  </g>
+</svg>

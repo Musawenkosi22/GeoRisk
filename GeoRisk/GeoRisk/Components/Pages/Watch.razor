@@ -1,0 +1,211 @@
+﻿@page "/watch"
+@page "/watch/{GameId}"
+@using GeoRisk.Models
+@using GeoRisk.Services
+@implements IDisposable
+@inject GameStore Store
+
+<PageTitle>Watch live | GeoRisk</PageTitle>
+
+<div class="watch-page">
+    <h1>Watch live</h1>
+    <p class="watch-sub">Pick a game and watch it play out. No account needed.</p>
+
+    @{
+        var list = Games;
+        var g = GameId != null ? Store.Get(GameId) : (list.FirstOrDefault(x => x.Id == _sel) ?? list.FirstOrDefault());
+    }
+
+    @if (GameId == null)
+    {
+        <div class="watch-tabs">
+            @foreach (var x in list)
+            {
+                var id = x.Id;
+                <button class="wtab @(g != null && id == g.Id ? "active" : "")" @onclick="() => _sel = id">
+                    @if (IsLive(x))
+                    {
+                        <i class="live-dot"></i>
+                    }
+                    @(x.IsFeed ? "Live" : Short(x.OwnerName))
+                </button>
+            }
+        </div>
+    }
+
+    @if (g == null)
+    {
+        <div class="watch-empty">
+            @(GameId != null ? "This game does not exist or is no longer running." : "Loading the live game...")
+            <a href="/watch">Browse live games</a>
+        </div>
+    }
+    else
+    {
+        var human = g.IsFeed ? "" : g.Players.First(p => p.IsHuman).Name;
+        var current = g.TurnOrder[g.TurnIndex];
+
+        <div class="watch-status">
+            <b>Round @g.Round</b> | Turn: <b>@current</b>
+            @if (g.Winner != null)
+            {
+                <span> | Winner: <b>@g.Winner</b></span>
+            }
+            else if (!g.IsFeed && current == human)
+            {
+
+                <span> | Waiting for <b>@Short(g.OwnerName)</b> to move</span>
+            }
+        </div>
+
+        <div class="game-grid watch-view">
+            <div class="col-left">
+                <div class="board-wrap">
+                    <table class="board">
+                        <thead><tr><th>Country</th><th>Owner</th><th>Soldiers</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in g.Countries.OrderBy(c => c.Owner != human).ThenBy(c => c.Name))
+                            {
+                                var rowClass = c.Owner == human ? "row-mine" : "";
+                                if (g.AttackInProgress || g.PendingConquest)
+                                {
+                                    if (c.Name == g.AttackFrom) { rowClass = "row-att"; }
+                                    if (c.Name == g.AttackTo) { rowClass = "row-def"; }
+                                }
+                                <tr class="@rowClass">
+                                    <td>@c.Name</td>
+                                    <td>@c.Owner</td>
+                                    <td class="num">@c.Soldiers</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="col-mid">
+                @if (g.Rolling)
+                {
+                    <div class="panel">
+                        <h4>Rolling...</h4>
+                        <div class="tray-label">Attacker</div>
+                        <div class="tray">
+                            @for (int i = 0; i < g.RollCount; i++)
+                            {
+                                <Die Value="@Face(g, i)" Kind="att" Rolling="true" Delay="@Math.Min(i * 50, 300)" />
+                            }
+                        </div>
+                        <div class="tray-label">Defender</div>
+                        <div class="tray">
+                            @for (int i = 0; i < g.RollCount; i++)
+                            {
+                                <Die Value="@Face(g, g.RollCount + i)" Kind="def" Rolling="true" Delay="@Math.Min(i * 50, 300)" />
+                            }
+                        </div>
+                    </div>
+                }
+                else if (g.LastBattle != null && g.LastBattle.Rolls.Count > 0)
+                {
+                    var last = g.LastBattle;
+                    <div class="panel">
+                        <h4>Last battle round</h4>
+                        @if (!string.IsNullOrEmpty(g.Commentary))
+                        {
+                            <blockquote class="commentary">@g.Commentary</blockquote>
+                        }
+                        <div class="tray-label">Attacker (lost @last.AttackerLosses)</div>
+                        <div class="tray">
+                            @for (int i = 0; i < last.Rolls.Count; i++)
+                            {
+                                var r = last.Rolls[i];
+                                <div class="die-unit">
+                                    <Die Value="@r.Attacker" Kind="att" Delay="@Math.Min(i * 120, 900)"
+                                         Result="@(r.Attacker > r.Defender ? "win" : r.Attacker < r.Defender ? "lose" : "")" />
+                                    <span class="badge-res @ResClass(r.Attacker, r.Defender)">@ResText(r.Attacker, r.Defender)</span>
+                                </div>
+                            }
+                        </div>
+                        <div class="tray-label">Defender (lost @last.DefenderLosses)</div>
+                        <div class="tray">
+                            @for (int i = 0; i < last.Rolls.Count; i++)
+                            {
+                                var r = last.Rolls[i];
+                                <div class="die-unit">
+                                    <Die Value="@r.Defender" Kind="def" Delay="@Math.Min(i * 120, 900)"
+                                         Result="@(r.Defender > r.Attacker ? "win" : r.Defender < r.Attacker ? "lose" : "")" />
+                                    <span class="badge-res @ResClass(r.Defender, r.Attacker)">@ResText(r.Defender, r.Attacker)</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="panel"><h4>No battle yet</h4><p>The first attack will appear here.</p></div>
+                }
+            </div>
+
+            <div class="col-right">
+                <div class="panel">
+                    <h4>Game log</h4>
+                    <div class="log">
+                        @foreach (var line in g.Log.AsEnumerable().Reverse().Take(60))
+                        {
+                            @if (line.StartsWith("[NPC reasoning]"))
+                            {
+                                <div class="log-npc"><span class="tag npc">NPC</span>@line.Replace("[NPC reasoning] ", "")</div>
+                            }
+                            else if (line.StartsWith("[Commentary]"))
+                            {
+                                <div class="log-cmt"><span class="tag cmt">AI</span>@line.Replace("[Commentary] ", "")</div>
+                            }
+                            else
+                            {
+                                <div>@line</div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? GameId { get; set; }
+    private string? _sel;
+
+    private static string Short(string n) =>
+        string.IsNullOrEmpty(n) ? "Player" : n.Contains('@') ? n[..n.IndexOf('@')] : n;
+
+    private static int Face(GameState g, int i) => i < g.RollFaces.Length ? g.RollFaces[i] : 1;
+    private static string ResText(int mine, int other) => mine > other ? "WIN" : mine < other ? "LOSS" : "TIE";
+    private static string ResClass(int mine, int other) => mine > other ? "res-win" : mine < other ? "res-loss" : "res-tie";
+
+    private static bool IsLive(GameState g) =>
+        g.Winner == null && (DateTime.UtcNow - g.Updated).TotalMinutes < 3;
+
+    private static int Rank(GameState g)
+    {
+        if (g.IsFeed) return -1;
+        if (g.Winner != null) return 3;
+        if (!IsLive(g)) return 2;
+        var human = g.Players.First(p => p.IsHuman).Name;
+        return g.TurnOrder[g.TurnIndex] != human ? 0 : 1;
+    }
+
+    private List<GameState> Games => Store.All()
+        .OrderBy(Rank)
+        .ThenByDescending(x => x.Updated)
+        .Take(12)
+        .ToList();
+
+    protected override void OnInitialized() => Store.Changed += OnChanged;
+
+    private void OnChanged(string id)
+    {
+        try { _ = InvokeAsync(StateHasChanged); } catch { }
+    }
+
+    public void Dispose() => Store.Changed -= OnChanged;
+}

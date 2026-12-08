@@ -1,0 +1,10 @@
+﻿@page "/login"
+
+<PageTitle>Log in | GeoRisk</PageTitle>
+
+<AuthForm Signup="false" Error="@Error" Notice="@Notice" />
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public string? Notice { get; set; }
+}

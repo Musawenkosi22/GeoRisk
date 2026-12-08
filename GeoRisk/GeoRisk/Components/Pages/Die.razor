@@ -1,0 +1,24 @@
+﻿<div class="die @Kind @(Rolling ? "rolling" : "revealed") @Result" style="animation-delay:@(Delay)ms">
+    @for (int p = 1; p <= 9; p++)
+    {
+        <span class="@(Pip(p) ? "pip" : "")"></span>
+    }
+</div>
+
+@code {
+    [Parameter] public int Value { get; set; } = 1;
+    [Parameter] public string Kind { get; set; } = "att";
+    [Parameter] public bool Rolling { get; set; }
+    [Parameter] public string Result { get; set; } = "";
+    [Parameter] public int Delay { get; set; }
+
+    private bool Pip(int p) => Value switch
+    {
+        1 => p == 5,
+        2 => p is 1 or 9,
+        3 => p is 1 or 5 or 9,
+        4 => p is 1 or 3 or 7 or 9,
+        5 => p is 1 or 3 or 5 or 7 or 9,
+        _ => p is 1 or 3 or 4 or 6 or 7 or 9
+    };
+}

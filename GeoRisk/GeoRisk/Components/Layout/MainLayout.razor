@@ -1,0 +1,39 @@
+﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+
+<div class="page">
+    <NavMenu />
+
+    <main>
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="sf-inner">
+            <div class="sf-brand">
+                <img src="logo.svg" alt="" />
+                <div>
+                    <b>GeoRisk</b>
+                    <span>Conquer the world, one roll at a time.</span>
+                </div>
+            </div>
+
+            <nav class="sf-links" aria-label="Footer">
+                <a href="mailto:sisiphombobo402@gmail.com">Contact</a>
+            </nav>
+        </div>
+
+        <div class="sf-bottom">
+            <span>&copy; @DateTime.Now.Year GeoRisk. A single-player strategy game.</span>
+            <a href="/help">Help</a>
+        </div>
+    </footer>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

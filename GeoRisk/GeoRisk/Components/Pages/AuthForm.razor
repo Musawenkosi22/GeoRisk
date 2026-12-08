@@ -1,0 +1,159 @@
+﻿<div class="login-page">
+    <section class="left">
+        <span class="glass arch"></span>
+        <span class="glass frame"></span>
+        <span class="glass panel"></span>
+        <span class="glass dots"></span>
+        <h1><b>Conquer the world,</b><br />one roll<br />at a time</h1>
+        <p>Command a nation, outsmart nine AI rivals and watch every battle unfold live.</p>
+        <img class="art" src="logo.svg" alt="" />
+        <span class="foot">GeoRisk &middot; Single-player strategy</span>
+    </section>
+
+    <section class="right">
+        <form method="post" class="card-login" oninput="var c=document.getElementById('confirm');if(!c){return;}var p=document.getElementById('password').value,v=c.value,m=document.getElementById('match');if(!v){m.textContent='';m.className='match';c.setCustomValidity('');}else if(p===v){m.textContent='Passwords match';m.className='match ok';c.setCustomValidity('');}else{m.textContent='Passwords do not match';m.className='match bad';c.setCustomValidity('Passwords do not match');}">
+            <h2>@Title</h2>
+            <div class="underline"></div>
+
+            @if (!string.IsNullOrEmpty(Notice))
+            {
+                <div class="msg info">@Notice</div>
+            }
+            @if (!string.IsNullOrEmpty(Error))
+            {
+                <div class="msg error">@Error</div>
+            }
+
+            @if (M == "forgot")
+            {
+                <p class="intro">Enter the email you signed up with and we will send you a 6-digit code to reset your password.</p>
+
+                <label for="username">EMAIL</label>
+                <input id="username" name="username" type="email" autocomplete="email" required />
+
+                <div class="actions">
+                    <button type="submit" class="btn-red" formaction="/account/forgot">Send code</button>
+                    <a class="btn-outline" href="/login" data-enhance-nav="false">Back to log in</a>
+                </div>
+            }
+            else if (M == "verify")
+            {
+                <p class="intro">Enter the 6-digit code we sent to <b>@Email</b> to confirm your email and finish creating your account.</p>
+                <input type="hidden" name="email" value="@Email" />
+
+                <label for="code">6-DIGIT CODE</label>
+                <input id="code" name="code" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
+                       title="Enter the 6-digit code from the email." autocomplete="one-time-code" required />
+
+                <div class="actions">
+                    <button type="submit" class="btn-red" formaction="/account/verify">Verify email</button>
+                    <button type="submit" class="btn-outline" formaction="/account/resend" formnovalidate>Resend code</button>
+                </div>
+            }
+            else if (M == "reset")
+            {
+                <p class="intro">Enter the 6-digit code we sent to <b>@Email</b> and choose a new password.</p>
+                <input type="hidden" name="email" value="@Email" />
+
+                <label for="code">6-DIGIT CODE</label>
+                <input id="code" name="code" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
+                       title="Enter the 6-digit code from the email." autocomplete="one-time-code" required />
+
+                <label for="password">NEW PASSWORD</label>
+                <input id="password" name="password" type="password" minlength="8" pattern="@StrongPattern"
+                       title="At least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol."
+                       autocomplete="new-password" required />
+
+                <label for="confirm">CONFIRM PASSWORD</label>
+                <input id="confirm" name="confirm" type="password" minlength="8" autocomplete="new-password" required />
+                <p id="match" class="match" aria-live="polite"></p>
+
+                <div class="actions">
+                    <button type="submit" class="btn-red" formaction="/account/reset">Save password</button>
+                    <a class="btn-outline" href="/forgot" data-enhance-nav="false">Send a new code</a>
+                </div>
+            }
+            else
+            {
+                <label for="username">EMAIL</label>
+                <input id="username" name="username" type="@(IsSignup ? "email" : "text")"
+                       autocomplete="@(IsSignup ? "email" : "username")" required />
+
+                <label for="password">PASSWORD</label>
+                <input id="password" name="password" type="password" minlength="@(IsSignup ? 8 : 1)"
+                       pattern="@(IsSignup ? StrongPattern : null)"
+                       title="@(IsSignup ? "At least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol." : null)"
+                       autocomplete="@(IsSignup ? "new-password" : "current-password")" required />
+
+                @if (IsSignup)
+                {
+                    <label for="confirm">CONFIRM PASSWORD</label>
+                    <input id="confirm" name="confirm" type="password" minlength="8" autocomplete="new-password" required />
+                    <p id="match" class="match" aria-live="polite"></p>
+
+                    <div class="actions">
+                        <button type="submit" class="btn-red" formaction="/account/register">Create account</button>
+                        <a class="btn-outline" href="/login" data-enhance-nav="false">Log in instead</a>
+                    </div>
+
+                    <div>@GoogleBtn</div>
+
+                    <ul class="rules">
+                        <li>Email: a valid email address</li>
+                        <li>Password: at least 8 characters</li>
+                        <li>Include an uppercase letter, a lowercase letter, a number and a symbol</li>
+                    </ul>
+                }
+                else
+                {
+                    <div class="forgot-row"><a href="/forgot" data-enhance-nav="false">Forgot password?</a></div>
+
+                    <div class="actions">
+                        <button type="submit" class="btn-red" formaction="/account/login">Log in</button>
+                        <a class="btn-outline" href="/signup" data-enhance-nav="false">Create account</a>
+                    </div>
+
+                    <div>@GoogleBtn</div>
+
+                    <p class="watch-link">New here? <a href="/signup" data-enhance-nav="false">Create an account</a></p>
+                    <p class="watch-link">Just want to watch? <a href="/watch" data-enhance-nav="false">Browse live games</a></p>
+                }
+            }
+        </form>
+    </section>
+</div>
+
+@code {
+    private const string StrongPattern = @"(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}";
+
+    [Parameter] public bool Signup { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public string? Email { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Notice { get; set; }
+
+    private string M => Mode ?? (Signup ? "signup" : "login");
+    private bool IsSignup => M == "signup";
+
+    private string Title => M switch
+    {
+        "signup" => "Create account",
+        "forgot" => "Forgot password",
+        "verify" => "Verify your email",
+        "reset" => "Enter your code",
+        _ => "Log in"
+    };
+
+    private RenderFragment GoogleBtn => @<div class="google-wrap">
+        <div class="or"><span>or</span></div>
+        <a class="btn-google" href="/account/google" data-enhance-nav="false">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+            </svg>
+            Continue with Google
+        </a>
+    </div>;
+}

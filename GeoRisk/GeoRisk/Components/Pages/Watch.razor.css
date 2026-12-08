@@ -1,0 +1,36 @@
+﻿.watch-page::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(900px 520px at 78% 38%, rgba(60, 80, 130, 0.10), transparent 65%), radial-gradient(800px 500px at 8% 92%, rgba(40, 60, 110, 0.08), transparent 65%), linear-gradient(180deg, #04050c 0%, #05070f 60%, #03040a 100%);
+}
+
+.watch-page::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.8;
+    background-image: radial-gradient(1.2px 1.2px at 20px 30px, #fff, transparent), radial-gradient(1.6px 1.6px at 40px 50px, #fff, transparent), radial-gradient(2px 2px at 80px 80px, #cfe3ff, transparent), radial-gradient(1px 1px at 90px 140px, rgba(255, 255, 255, 0.8), transparent), radial-gradient(1.2px 1.2px at 210px 120px, #ffe9c4, transparent), radial-gradient(1.4px 1.4px at 380px 200px, #fff, transparent), radial-gradient(1px 1px at 160px 60px, #fff, transparent), radial-gradient(1.8px 1.8px at 300px 240px, #fff, transparent), radial-gradient(1px 1px at 250px 380px, rgba(255, 255, 255, 0.7), transparent), radial-gradient(1.4px 1.4px at 200px 170px, #c9d8ff, transparent), radial-gradient(1px 1px at 120px 260px, #fff, transparent), radial-gradient(1.6px 1.6px at 450px 60px, #ffd9f2, transparent);
+    background-size: 223px 191px, 347px 293px, 509px 431px;
+    animation: watch-twinkle 7s ease-in-out infinite;
+}
+
+@keyframes watch-twinkle {
+    0%, 100% {
+        opacity: 0.35;
+    }
+
+    50% {
+        opacity: 0.7;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .watch-page::after {
+        animation: none;
+    }
+}

@@ -1,0 +1,25 @@
+﻿<header class="topbar">
+    <a class="brand" href=""><img src="logo.svg" alt="GeoRisk" height="40" /> GeoRisk</a>
+
+    <nav class="links">
+        <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
+        <NavLink href="/game" target="_top">Play</NavLink>
+        <NavLink href="watch">Watch Live</NavLink>
+        <NavLink href="help">Help</NavLink>
+    </nav>
+
+    <div class="auth">
+        <AuthorizeView>
+            <Authorized>
+                <span class="who"><Icon Name="user" Size="18" /> @context.User.Identity?.Name</span>
+                <form method="post" action="/account/logout">
+                    <button type="submit" class="btn-ghost">Log out</button>
+                </form>
+            </Authorized>
+            <NotAuthorized>
+                <a class="btn-ghost" href="/login" data-enhance-nav="false">Log in</a>
+                <a class="btn-gold" href="/signup" data-enhance-nav="false">Sign up</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
+</header>
