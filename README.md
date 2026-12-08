@@ -18,7 +18,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a MongoDB 
 
 ```bash
 git clone https://github.com/Musawenkosi22/GeoRisk.git
-cd GeoRisk/GeoRisk
+cd GeoRisk/GeoRisk/GeoRisk
 dotnet user-secrets set "Mongo:ConnectionString" "your-connection-string"
 ```
 
